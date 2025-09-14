@@ -1,4 +1,3 @@
-# app.py
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 from functools import wraps
@@ -6,33 +5,29 @@ from flask import make_response
 import os, hashlib
 from tempfile import TemporaryDirectory
 
-# ==== imports (add extract_linkedin, extract_phone) ====
-from core.extract import extract_text, extract_email, extract_exact_section, extract_linkedin, extract_phone
+from core.extract import extract_text, extract_email, extract_section, extract_phone, boost_sections,RESUME_SECTION_WEIGHTS_DEFAULT
 from core.preprocess import preprocess_text
 from core.tf_idf import compute_tfidf
 from core.similarity import cosine_similarity
+from core.scoring import collect_jd_priority_terms, score_with_tfidf
 from database.db_connect import (
     get_connection,
     insert_document,
-    get_document_by_filename,   # NEW
+    get_document_by_filename,
 )
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-secret-change-me")
 
-# ---------------- Utilities ----------------
+
 def is_pdf_upload(file_storage) -> bool:
-    """
-    Check the '%PDF' magic bytes without consuming the upload stream.
-    Returns True if it looks like a real PDF.
-    """
     if not file_storage:
         return False
-    head = file_storage.stream.read(5)  # b'%PDF-'
+    head = file_storage.stream.read(5) 
     file_storage.stream.seek(0)
     return bool(head) and head.startswith(b"%PDF")
 
-# ---------------- Auth helpers (unchanged) ----------------
+
 def login_required(view):
     @wraps(view)
     def wrapper(*args, **kwargs):
@@ -66,7 +61,7 @@ def create_user(company_name: str, email: str, password: str):
     finally:
         conn.close()
 
-# ---------------- Routes ----------------
+#routes
 @app.route("/")
 def home():
     last_results = session.get("last_results", [])
@@ -101,13 +96,22 @@ def register():
 
         if not company_name or not email or not password:
             flash("All fields are required", "error")
-            # Return non-cached blank form on error
             resp = make_response(render_template("register.html"), 400)
             resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
             resp.headers["Pragma"] = "no-cache"
             return resp
-
-        # PASSWORD RULE (server-side): ≥8 chars, ≥1 uppercase, ≥1 special
+        EMAIL_RE = re.compile(
+            r"^(?=.{1,254}$)(?=.{1,64}@)(?!.*\.\.)"
+            r"[A-Za-z0-9._%+-]+@"
+            r"(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+"
+            r"[A-Za-z]{2,63}$"
+            )
+        if not EMAIL_RE.match(email):
+            flash("Please enter a valid email address (e.g., name@domain.tld).", "error")
+            resp = make_response(render_template("register.html"), 400)
+            resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            resp.headers["Pragma"] = "no-cache"
+            return resp
         import re
         if not re.match(r"^(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{8,}$", password):
             flash("Password must be ≥8 chars and include an uppercase and a special character.", "error")
@@ -129,12 +133,10 @@ def register():
         session["company_name"] = company_name
         return redirect(url_for("home"))
 
-    # GET: serve a fresh, non-cached blank form
     resp = make_response(render_template("register.html"))
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     resp.headers["Pragma"] = "no-cache"
     return resp
-
 
 @app.route("/logout")
 def logout():
@@ -145,27 +147,6 @@ def logout():
 @login_required
 def actual_calculation():
     return render_template("actual_calculation.html")
-
-# ===== JD headings to boost at 1.5× =====
-JD_HEADINGS_FOR_BOOST = [
-    "Responsibilities", "Duties", "Role Overview",
-    "Requirements", "Must-Have Skills", "Qualifications",
-    "Preferred Skills", "Good to Have", "Bonus Points For",
-    "Who You Are", "Ideal Candidate",
-    "What We Offer", "Benefits", "Perks",
-]
-
-def collect_jd_priority_terms(jd_raw_text: str):
-    """Grab content under the specified JD headings and return preprocessed tokens."""
-    picked_sections = []
-    for h in JD_HEADINGS_FOR_BOOST:
-        sec = extract_exact_section(jd_raw_text, h)
-        if sec:
-            picked_sections.append(sec)
-    if not picked_sections:
-        return set()
-    priority_clean = preprocess_text("\n".join(picked_sections))
-    return set(priority_clean.split())
 
 @app.route("/process", methods=["POST"])
 @login_required
@@ -180,7 +161,7 @@ def process():
     results, errors = [], []
 
     with TemporaryDirectory() as _:
-        # --- JD: presence + signature check ---
+       
         jd_file = request.files.get("jd_file")
         if not jd_file:
             flash("Job description file missing.", "error")
@@ -193,21 +174,21 @@ def process():
         jd_bytes = jd_file.read()
         jd_file.stream.seek(0)
         jd_text = extract_text(jd_bytes)
-        jd_cleaned = preprocess_text(jd_text)
+        jd_cleaned = preprocess_text(jd_text)  
         insert_document("job_description.pdf", "job", jd_text, jd_cleaned)
 
         jd_tokens = jd_cleaned.split()
         jd_priority_terms = collect_jd_priority_terms(jd_text)
         jd_hash = hashlib.sha256(jd_text.encode("utf-8")).hexdigest()
 
-        # --- Resumes (per-run de-dupe) ---
+        # resumes per run duplicacy
         resume_files = request.files.getlist("resume_files")
         if not resume_files:
             flash("Please upload at least one resume PDF.", "error")
             return redirect(url_for("actual_calculation"))
 
-        seen_hashes_run = {}   # hash -> first filename
-        uniques = []           # to score once
+        seen_hashes_run = {}  
+        uniques = []           
 
         for rf in resume_files:
             filename = (rf.filename or "Unknown").strip()
@@ -220,36 +201,36 @@ def process():
             rf.stream.seek(0)
 
             raw_text = extract_text(file_bytes)
-            cleaned_text = preprocess_text(raw_text)
+
+            #resume section weighting
+            boosted_text = boost_sections(raw_text, weights=RESUME_SECTION_WEIGHTS_DEFAULT)
+            cleaned_text = preprocess_text(boosted_text)
+
             raw_hash = hashlib.sha256(raw_text.encode("utf-8")).hexdigest()
             email = extract_email(raw_text)
 
-            # (2) Block JD==Resume same PDF
             if raw_hash == jd_hash:
                 errors.append(f"'{filename}' was skipped because it is the SAME PDF as the uploaded JD.")
                 continue
 
-            # In-run duplicate check
             if raw_hash in seen_hashes_run:
-                # (3) mark duplicate; DO NOT score
                 results.append({
                     "name": filename,
                     "email": email,
                     "duplicate": f"Duplicate of {seen_hashes_run[raw_hash]}",
-                    "score": None,         # <- not computed
+                    "score": None,
                     "raw_hash": raw_hash,
                 })
                 continue
 
-            # First time in this run
             seen_hashes_run[raw_hash] = filename
-            insert_document(filename, "resume", raw_text, cleaned_text)  # optional persistence
+            insert_document(filename, "resume", raw_text, cleaned_text)
 
             results.append({
                 "name": filename,
                 "email": email,
                 "duplicate": "—",
-                "score": None,            # filled later
+                "score": None,
                 "raw_hash": raw_hash,
             })
             uniques.append({
@@ -258,37 +239,31 @@ def process():
                 "tokens": cleaned_text.split(),
             })
 
-                # --- In-memory scoring for THIS RUN ONLY ---
+        # in memory scoring for current run
         if uniques:
-            all_docs = [jd_tokens] + [u["tokens"] for u in uniques]
-            tfidf_vectors, all_terms = compute_tfidf(
-                all_docs,
-                boost_terms=jd_priority_terms,
-                boost_factor=1.5
-            )
-            job_vec = tfidf_vectors[0]
-            resume_vecs = tfidf_vectors[1:]
+           resumes_tokens = [u["tokens"] for u in uniques]
+           scores = score_with_tfidf(
+                 jd_tokens=jd_tokens,
+                 resumes_tokens=resumes_tokens,
+                 jd_priority_terms=jd_priority_terms,
+                 boost_factor=2.8,         
+                 max_features=6000,
+                 include_all_jd_terms=True,
+                 sublinear_tf=True,
+               )
+           hash_to_score = {u["raw_hash"]: round(float(s), 2) for u, s in zip(uniques, scores)}
+           for row in results:
+                 if row.get("duplicate") == "—":
+                  row["score"] = hash_to_score.get(row["raw_hash"])
 
-            hash_to_score = {}
-            for i, u in enumerate(uniques):
-                s = cosine_similarity(job_vec, resume_vecs[i], all_terms)
-                hash_to_score[u["raw_hash"]] = round(float(s), 2)
-
-            # assign scores to non-duplicates
-            for row in results:
-                if row.get("duplicate") == "—":
-                    row["score"] = hash_to_score.get(row["raw_hash"], None)
-
-        # === IMPORTANT: rank by similarity (desc), duplicates last ===
+        #ranking and duplicate resume at last
         def sort_key(r):
-            # scored rows first (flag 0), duplicates (None) later (flag 1)
             is_dup_flag = 0 if r.get("score") is not None else 1
             score = r.get("score") if r.get("score") is not None else -1.0
             return (is_dup_flag, -score)
 
         results.sort(key=sort_key)
 
-        # S.N reflects ranked order
         for i, r in enumerate(results, start=1):
             r["sn"] = i
             r.pop("raw_hash", None)
@@ -297,29 +272,21 @@ def process():
         session["last_errors"] = errors
         return redirect(url_for("results"))
 
-
 @app.route("/results")
 @login_required
 def results():
-    # ?top=10 -> show first N rows by S.N (S.N preserves upload order)
-    try:
-        selected_top = int(request.args.get("top", "10"))
-    except ValueError:
-        selected_top = 10
-
     all_rows = session.get("last_results", [])
-    # Already in S.N order (from /process). Just slice:
-    trimmed = all_rows[:max(0, selected_top)]
+    total_count = len(all_rows)
 
     return render_template(
         "results.html",
-        results=trimmed,
+        results=all_rows,                
+        total_count=total_count,
         errors=session.get("last_errors", []),
-        selected_top=selected_top
     )
 
 
-# --------- (1) Resume Detail API (for modal) ---------
+# for modal:resumes detials
 @app.get("/api/resume_detail")
 @login_required
 def api_resume_detail():
@@ -332,18 +299,11 @@ def api_resume_detail():
         return jsonify({"ok": False, "error": "Resume not found"}), 404
 
     raw_text = doc["raw_text"] or ""
-    info = {
-        "email": extract_email(raw_text) or "",
-        "phone": extract_phone(raw_text) or "",
-        "linkedin": extract_linkedin(raw_text) or "",
-    }
-
     return jsonify({
         "ok": True,
         "filename": filename,
-        "email": info["email"],
-        "phone": info["phone"],
-        "linkedin": info["linkedin"],
+        "email": extract_email(raw_text) or "",
+        "phone": extract_phone(raw_text) or "",
         "text": raw_text
     })
 

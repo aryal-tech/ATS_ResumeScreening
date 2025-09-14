@@ -1,4 +1,3 @@
-// static/app.js
 function $(sel){return document.querySelector(sel);}
 function $all(sel){return document.querySelectorAll(sel);}
 function toast(msg, type="info"){
@@ -10,7 +9,7 @@ function toast(msg, type="info"){
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  // ===== Home/About toggle =====
+  //home about toggle
   const toggle = $("#homeAboutToggle");
   if (toggle){
     toggle.addEventListener("change", () => {
@@ -19,7 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // ===== Calculation (screening) form validation =====
+  // calculations
   const calcForm = $("#calc-form");
   if (calcForm){
     calcForm.addEventListener("submit", (e)=>{
@@ -32,7 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // ===== Login form validation =====
+  // login validations
   const loginForm = $("#login-form");
   if (loginForm){
     loginForm.addEventListener("submit",(e)=>{
@@ -42,7 +41,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // ===== Register form validation =====
+  // registration validation
   const regForm = $("#register-form");
   if (regForm){
     regForm.addEventListener("submit",(e)=>{
@@ -61,49 +60,40 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // ===== Results toolbar: numeric "Show top" with capping =====
-  const rowsTbody = document.getElementById('resumeRows');
-  const topInput  = document.getElementById('topCount');
-  const statusEl  = document.getElementById('topStatus');
-  const homeBtn   = document.getElementById('btn-home');
+ // Results toolbar
+const rowsTbody = document.getElementById('resumeRows');
+const topInput  = document.getElementById('topCount');
+const statusEl  = document.getElementById('topStatus');
+const homeBtn   = document.getElementById('btn-home');
 
-  if (homeBtn){
-    homeBtn.addEventListener("click", () => { window.location.href = "/"; });
-  }
+if (homeBtn){ homeBtn.addEventListener("click", () => { window.location.href = "/"; }); }
 
-  if (rowsTbody && topInput){
-    const allRows = Array.from(rowsTbody.querySelectorAll('tr'));
-    const total   = allRows.length;
+if (rowsTbody && topInput){
+  const allRows = Array.from(rowsTbody.querySelectorAll('tr'));
+  const total   = allRows.length;
 
-    function applyTop(){
-      let n = parseInt(topInput.value, 10);
-      if (isNaN(n) || n < 1) n = total;
-      const capped = Math.min(Math.max(1, n), total);
-
-      allRows.forEach((tr, idx) => {
-        tr.style.display = (idx < capped) ? "" : "none";
-      });
-
-      if (statusEl){
-        if (n > total) {
-          statusEl.textContent = `Showing ${capped} of ${total} (capped to available)`;
-          statusEl.classList.remove('text-gray-600');
-          statusEl.classList.add('text-orange-600');
-        } else {
-          statusEl.textContent = `Showing ${capped} of ${total}`;
-          statusEl.classList.remove('text-orange-600');
-          statusEl.classList.add('text-gray-600');
-        }
-      }
+  function applyTop(){
+    let n = parseInt(topInput.value, 10);
+    if (isNaN(n) || n < 1) n = total;
+    const capped = Math.min(Math.max(1, n), total);
+    allRows.forEach((tr, idx) => { tr.style.display = (idx < capped) ? "" : "none"; });
+    if (statusEl){
+      statusEl.textContent = (n > total)
+        ? `Showing ${capped} of ${total} (capped to available)`
+        : `Showing ${capped} of ${total}`;
     }
-
-    // initial + live updates
-    applyTop();
-    topInput.addEventListener('input', applyTop);
-    topInput.addEventListener('change', applyTop);
   }
 
-  // ===== Resume Detail Modal (LinkedIn removed) =====
+
+  topInput.value = total;
+  applyTop();
+
+  topInput.addEventListener('input', applyTop);
+  topInput.addEventListener('change', applyTop);
+}
+
+
+  // resume detail modal
   const modal = $("#resume-modal");
   const modalTitle = $("#modal-title");
   const modalEmail = $("#modal-email");
@@ -141,7 +131,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
-// --- Nav active (in case Jinja couldn't add .active) ---
+
 document.addEventListener("DOMContentLoaded", () => {
   const path = window.location.pathname;
   document.querySelectorAll('.nav-link').forEach(a=>{
@@ -149,7 +139,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
-// --- Simple accordion fallback ---
+
 document.addEventListener("click", (e)=>{
   const sum = e.target.closest('summary');
   if (!sum) return;

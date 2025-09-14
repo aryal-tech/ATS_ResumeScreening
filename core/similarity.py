@@ -1,12 +1,26 @@
 # core/similarity.py
-
 import math
-from typing import Dict, Set
-def cosine_similarity(vec1: Dict[str, float], vec2: Dict[str, float], all_terms: Set[str]) -> float:
-    dot_product = sum(vec1.get(term, 0.0) * vec2.get(term, 0.0) for term in all_terms)
-    norm1 = math.sqrt(sum(vec1.get(term, 0.0) ** 2 for term in all_terms))
-    norm2 = math.sqrt(sum(vec2.get(term, 0.0) ** 2 for term in all_terms))
-    if norm1 == 0 or norm2 == 0:
-        return 0.0
-    return dot_product / (norm1 * norm2)  # value is already between 0 and 1
+from typing import Dict, Iterable, Optional
 
+def cosine_similarity(
+    vec1: Dict[str, float],
+    vec2: Dict[str, float],
+    focus_terms: Optional[Iterable[str]] = None
+) -> float:
+
+    if focus_terms is None:
+        focus_terms = set(vec1.keys()) | set(vec2.keys())
+
+    dot = 0.0
+    n1 = 0.0
+    n2 = 0.0
+    for t in focus_terms:
+        v1 = vec1.get(t, 0.0)
+        v2 = vec2.get(t, 0.0)
+        dot += v1 * v2
+        n1 += v1 * v1
+        n2 += v2 * v2
+
+    if n1 == 0.0 or n2 == 0.0:
+        return 0.0
+    return dot / (math.sqrt(n1) * math.sqrt(n2))

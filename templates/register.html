@@ -14,19 +14,22 @@
     value=""
   >
 
-  <label>Email</label>
-  <input
-    type="email"
-    name="email"
-    placeholder="you@company.com"
-    required
-    autocomplete="email"
-    autocapitalize="none"
-    spellcheck="false"
-    value=""
-  >
+ <label for="email">Email</label>
+<input
+  id="email"
+  name="email"
+  type="email"
+  placeholder="you@company.com"
+  required
+  autocomplete="email"
+  pattern="[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,63}"
+  title="Enter a valid email address (e.g., name@example.com)."
+  aria-describedby="email-hint"
+/>
+ <small style="display:block;opacity:.75;margin:4px 0 12px;">
+    Enter a valid email address (e.g., <code>name@example.com</code>)
+  </small>
 
-  <label>Password</label>
   <!-- ≥8 chars, ≥1 uppercase, ≥1 special -->
   <input
     type="password"
@@ -41,6 +44,7 @@
   <small style="display:block;opacity:.75;margin:4px 0 12px;">
     Password must be at least 8 characters and include one uppercase letter and one special character.
   </small>
+  <label>Password</label>
 
   <button class="btn btn-primary" type="submit">Sign Up</button>
 </form>

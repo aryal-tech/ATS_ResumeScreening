@@ -12,7 +12,7 @@ def get_connection():
 def insert_document(file_name, doc_type, raw_text, cleaned_text):
     hashed_text = hashlib.sha256(raw_text.encode('utf-8')).hexdigest()
 
-    # Check if document with this hash already exists
+    #checking document with same hash
     if document_exists(hashed_text):
         print(f"Document '{file_name}' already exists in DB. Skipping insert.")
         return
