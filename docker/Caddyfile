@@ -1,0 +1,21 @@
+# Set DOMAIN in .env (e.g. hire.example.com). Caddy obtains and renews HTTPS certificates automatically.
+# For local testing leave DOMAIN=:80 to serve plain HTTP on http://localhost.
+{$DOMAIN::80} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	@static path /static/*
+	header @static Cache-Control "public, max-age=31536000, immutable"
+
+	request_body {
+		max_size 120MB
+	}
+
+	reverse_proxy web:8000
+}

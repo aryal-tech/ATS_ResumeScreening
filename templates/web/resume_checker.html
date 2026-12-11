@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Free ATS resume checker: score your resume against any job | {{ BRAND_NAME }}{% endblock %}
+{% block description %}Check your resume the way an applicant tracking system reads it. Free ATS score, job match score, missing skills and specific fixes. No sign-up, nothing stored.{% endblock %}
+{% block og_title %}Free ATS resume checker{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <span class="eyebrow">Free · No sign-up · Nothing stored</span>
+    <h1>Free ATS resume checker</h1>
+    <p class="lead">See what applicant tracking systems can read in your resume, how well you match a job, and exactly what to fix.</p>
+
+    <form method="post" enctype="multipart/form-data" class="card mt-3">
+      {% csrf_token %}
+      <div class="grid grid-2">
+        <div>
+          <label for="id_resume">Your resume</label>
+          <div class="dropzone">
+            <strong data-file-label data-empty="Drag your resume here or choose a file">{% if filename %}{{ filename }}{% else %}Drag your resume here or choose a file{% endif %}</strong>
+            <input id="id_resume" type="file" name="resume" accept=".pdf,.docx,.txt" required>
+            <span class="helptext">PDF, DOCX or TXT · max 5 MB</span>
+          </div>
+        </div>
+        <div>
+          <label for="id_jd">Job description <span class="muted">(optional, for a match score)</span></label>
+          <textarea id="id_jd" name="job_description" rows="8" placeholder="Paste the job description here…">{{ jd }}</textarea>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-lg mt-2" type="submit">Check my resume</button>
+    </form>
+  </div>
+</section>
+
+{% if quality %}
+<section class="section">
+  <div class="container">
+    <h2>Results for {{ filename }}</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="report-head">
+          <div class="score-ring {% if quality.score >= 75 %}band-strong{% elif quality.score >= 55 %}band-partial{% else %}band-low{% endif %}">{{ quality.score }}</div>
+          <div><h3 class="mb-0">ATS readability</h3><p class="small muted mb-0">How easily applicant tracking software can read and understand your resume.</p></div>
+        </div>
+        <ul class="list-clean mt-2">
+          {% load web_tags %}
+          {% for c in quality.checks %}<li><span class="pill {{ c.status|status_pill }}">{{ c.status }}</span> <strong>{{ c.label }}</strong><br><span class="small muted">{{ c.detail }}</span></li>{% endfor %}
+        </ul>
+      </div>
+      <div class="card">
+        <h3>What we read</h3>
+        <dl class="kv">
+          <dt>Email</dt><dd>{{ profile.email|default:"Not found" }}</dd>
+          <dt>Phone</dt><dd>{{ profile.phone|default:"Not found" }}</dd>
+          <dt>Sections</dt><dd>{{ profile.sections|join:", " }}</dd>
+          <dt>Experience</dt><dd>{% if profile.experience.years is not None %}{{ profile.experience.years }} years{% else %}No dated roles found{% endif %}</dd>
+          <dt>Education</dt><dd>{{ profile.education.label }}</dd>
+        </dl>
+        <p class="small muted mt-2 mb-1">Skills recognised ({{ profile.skills|length }})</p>
+        <div class="pills">{% for s in profile.skills %}<span class="pill">{{ s }}</span>{% empty %}<span class="muted small">None recognised</span>{% endfor %}</div>
+      </div>
+    </div>
+    {% if r %}
+    <h2 class="mt-4">Match against the job description</h2>
+    {% include "partials/score_report.html" with audience="candidate" %}
+    {% endif %}
+    <div class="card mt-3 center">
+      <h3>Track your applications</h3>
+      <p class="muted">Create a free job-seeker account to save your resume, apply in one click and check your match before you apply.</p>
+      <a class="btn btn-primary" href="{% url 'accounts:signup' %}?type=candidate">Create free account</a>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section section-alt">
+  <div class="narrow prose">
+    <h2>How applicant tracking systems read your resume</h2>
+    <p>Most employers use an applicant tracking system (ATS) to collect and rank applications. The software pulls the text out of your file, splits it into sections such as experience, education and skills, and compares it with the job description. A resume that looks good to a person can still score badly if the software cannot read it.</p>
+    <h3>Tips that work</h3>
+    <ul>
+      <li>Use a text-based PDF or DOCX. Scanned images and photos of documents cannot be read.</li>
+      <li>Use standard headings: <em>Experience</em>, <em>Education</em>, <em>Skills</em>, <em>Projects</em>.</li>
+      <li>Give every role dates, for example <em>Jan 2022 - Present</em>.</li>
+      <li>Show skills inside your experience bullets, not just in a list.</li>
+      <li>Use numbers: team size, percentage improvements, revenue, number of users.</li>
+      <li>Leave out religion, caste, marital status and parents' names. Employers don't need them.</li>
+    </ul>
+    <h2 class="mt-3">Frequently asked questions</h2>
+    {% for q, a in faq %}<details><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}
+  </div>
+</section>
+{% endblock %}

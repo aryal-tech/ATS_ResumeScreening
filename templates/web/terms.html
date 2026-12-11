@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Terms of Service | {{ BRAND_NAME }}{% endblock %}
+{% block description %}Terms of Service for {{ BRAND_NAME }}, operated by {{ COMPANY_NAME }}.{% endblock %}
+{% block content %}
+{# DRAFT: have this reviewed by a lawyer before relying on it. #}
+<div class="narrow prose section">
+  <h1>Terms of Service</h1>
+  <p class="muted">Last updated: {% now "j F Y" %}</p>
+  <p>These terms govern your use of {{ BRAND_NAME }}, operated by {{ COMPANY_NAME }}. By creating an account or using the service you agree to them.</p>
+  <h2>Accounts</h2>
+  <p>You must give accurate information and keep your password secure. You are responsible for activity under your account.</p>
+  <h2>Employers</h2>
+  <ul>
+    <li>Job posts must be genuine vacancies and must not discriminate unlawfully or ask candidates for payment.</li>
+    <li>You may only upload resumes you are entitled to process, and must handle candidate data lawfully.</li>
+    <li>Match scores are decision support. Hiring decisions remain your responsibility and must be made by people.</li>
+  </ul>
+  <h2>Job seekers</h2>
+  <p>Submit only truthful information. Applications are shared with the employer who posted the job.</p>
+  <h2>Acceptable use</h2>
+  <p>Do not misuse the service, attempt unauthorised access, scrape it, or upload malicious files.</p>
+  <h2>Availability and liability</h2>
+  <p>The service is provided "as is". To the extent permitted by law, {{ COMPANY_NAME }} is not liable for indirect losses or for hiring outcomes.</p>
+  <h2>Contact</h2>
+  <p><a href="mailto:{{ SUPPORT_EMAIL }}">{{ SUPPORT_EMAIL }}</a></p>
+</div>
+{% endblock %}

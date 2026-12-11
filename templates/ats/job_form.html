@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{% if job %}Edit {{ job.title }}{% else %}New job{% endif %} | {{ BRAND_NAME }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-head"><h1>{% if job %}Edit job{% else %}New job{% endif %}</h1>{% if job %}<a class="btn btn-ghost" href="{% url 'ats:job_pipeline' job.pk %}">← Back to candidates</a>{% endif %}</div>
+  <form method="post" class="card">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="form-grid">
+      <div>{{ form.title.as_field_group }}</div>
+      <div>{{ form.department.as_field_group }}</div>
+      <div>{{ form.employment_type.as_field_group }}</div>
+      <div>{{ form.workplace.as_field_group }}</div>
+      <div>{{ form.city.as_field_group }}</div>
+      <div>{{ form.country.as_field_group }}</div>
+      <div class="full">{{ form.description.as_field_group }}</div>
+    </div>
+    <h2 class="mt-2">Screening requirements</h2>
+    <p class="muted small">These drive the match score. Click detect to fill them from the description, then edit.</p>
+    <div class="flex mb-2"><button type="button" class="btn btn-accent btn-sm" data-analyze-url="{% url 'ats:analyze_description' %}">Detect requirements from description</button><span class="small muted" data-analyze-status aria-live="polite"></span></div>
+    <div class="form-grid">
+      <div>{{ form.must_have.as_field_group }}</div>
+      <div>{{ form.nice_to_have.as_field_group }}</div>
+      <div>{{ form.min_years.as_field_group }}</div>
+      <div>{{ form.education_level.as_field_group }}</div>
+    </div>
+    <h2 class="mt-2">Salary & publishing</h2>
+    <div class="form-grid">
+      <div>{{ form.salary_min.as_field_group }}</div>
+      <div>{{ form.salary_max.as_field_group }}</div>
+      <div>{{ form.salary_currency.as_field_group }}</div>
+      <div>{{ form.salary_period.as_field_group }}</div>
+      <div><label>{{ form.show_salary }} Show salary publicly</label></div>
+      <div>{{ form.valid_through.as_field_group }}</div>
+      <div>{{ form.status.as_field_group }}<span class="helptext">Open jobs appear on your careers page, the job board and Google for Jobs.</span></div>
+    </div>
+    <button class="btn btn-primary btn-lg mt-2" type="submit">Save job</button>
+  </form>
+</div>
+{% endblock %}

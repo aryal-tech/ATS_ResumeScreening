@@ -1,0 +1,13 @@
+<article class="card job-card">
+  <div class="org-avatar" aria-hidden="true">{{ job.organization.initials }}</div>
+  <div>
+    <h3 class="mb-0"><a href="{{ job.get_absolute_url }}">{{ job.title }}</a></h3>
+    <div class="job-meta">
+      <a href="{{ job.organization.get_absolute_url }}">{{ job.organization.name }}</a>
+      {% if job.location_label %}<span>{{ job.location_label }}</span>{% endif %}
+      <span>{{ job.get_employment_type_display }}</span>
+      {% if job.salary_label %}<span>{{ job.salary_label }}</span>{% endif %}
+      {% if job.published_at %}<span>Posted {{ job.published_at|timesince }} ago</span>{% endif %}
+    </div>
+  </div>
+</article>

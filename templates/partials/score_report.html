@@ -1,0 +1,95 @@
+{% load web_tags %}{# Explainable match report. Context: r (engine result), audience: "recruiter" or "candidate" #}
+<div class="card">
+  <div class="report-head">
+    <div class="score-ring band-{{ r.band }}" aria-label="Match score {{ r.score }} out of 100">{{ r.score }}</div>
+    <div>
+      <span class="pill band-{{ r.band }}">{{ r.band_label }}</span>
+      {% if r.meets_all_must_haves %}<span class="pill pill-ok">Meets all must-haves</span>{% endif %}
+      <span class="pill" title="How much text and structure the engine could read">Confidence: {{ r.confidence }}</span>
+      <p class="muted mt-1 mb-0 small">Score out of 100, built from the parts below. Each part shows the evidence it used.</p>
+    </div>
+  </div>
+
+  <div class="breakdown">
+    {% for b in r.breakdown %}
+    <div class="breakdown-row">
+      <span class="label">{{ b.label }}</span>
+      <progress max="100" value="{{ b.score|pct }}" aria-label="{{ b.label }} {{ b.score|pct }}%">{{ b.score|pct }}%</progress>
+      <span class="pts">{{ b.points }} / {{ b.weight }}</span>
+      <span class="summary">{{ b.summary }}{% if b.method == "semantic" %} · semantic match{% elif b.method == "overlap" %} · word-overlap match{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid grid-2 mt-2">
+  <div class="card card-flat">
+    <h3>Strengths</h3>
+    <ul class="list-clean">{% for s in r.strengths %}<li class="check-ok">{{ s }}</li>{% empty %}<li class="muted">No clear strengths found for this job.</li>{% endfor %}</ul>
+  </div>
+  <div class="card card-flat">
+    <h3>Gaps</h3>
+    <ul class="list-clean">{% for g in r.gaps %}<li class="check-gap">{{ g }}</li>{% empty %}<li class="muted">No major gaps found.</li>{% endfor %}</ul>
+  </div>
+</div>
+
+{% if r.must_have or r.nice_to_have %}
+<div class="card card-flat mt-2">
+  <h3>Skills</h3>
+  {% if r.must_have %}<p class="small muted mb-1">Must-have</p>
+  <ul class="list-clean">
+    {% for s in r.must_have %}
+    <li>
+      <span class="pill {{ s.status|status_pill }}">{{ s.skill }}</span>
+      {% if s.status == "matched" %}<span class="small muted">used in {{ s.section }}</span>
+      {% elif s.status == "listed" %}<span class="small muted">listed in {{ s.section }} (not shown in work experience)</span>
+      {% elif s.status == "implied" %}<span class="small muted">not mentioned; partial credit from {{ s.via }}</span>
+      {% else %}<span class="small muted">not found</span>{% endif %}
+      {% if s.evidence %}<p class="evidence">{{ s.evidence }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>{% endif %}
+  {% if r.nice_to_have %}<p class="small muted mb-1 mt-2">Nice-to-have</p>
+  <div class="pills">{% for s in r.nice_to_have %}<span class="pill {{ s.status|status_pill }}" title="{{ s.status }}">{{ s.skill }}</span>{% endfor %}</div>{% endif %}
+</div>
+{% endif %}
+
+{% if r.requirements %}
+<div class="card card-flat mt-2">
+  <h3>Requirement by requirement</h3>
+  <p class="small muted">Each line from the job description, matched to the closest part of the resume.</p>
+  <ul class="list-clean">
+    {% for q in r.requirements|dictsortreversed:"score" %}
+    <li>
+      <div class="flex between"><strong>{{ q.text }}</strong><span class="pill {% if q.score >= 0.5 %}pill-ok{% elif q.score >= 0.3 %}pill-warn{% else %}pill-bad{% endif %}">{{ q.score|pct }}%</span></div>
+      {% if q.score >= 0.3 %}<p class="evidence">{{ q.evidence }}</p>{% else %}<p class="small muted mb-0">No clear evidence in the resume.</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="grid grid-2 mt-2">
+  <div class="card card-flat">
+    <h3>Experience</h3>
+    {% with e=r.experience %}
+    <p class="mb-1">{% if e.years is not None %}<strong>{{ e.years }} years</strong> {% if e.method == "timeline" %}from {{ e.roles|length }} dated role{{ e.roles|length|pluralize }}{% else %}as stated{% endif %}{% if e.relevant_years is not None %}, <strong>{{ e.relevant_years }}</strong> relevant{% endif %}{% else %}No dated work history found{% endif %}{% if r.required_years %} · job asks for {{ r.required_years }}+{% endif %}</p>
+    {% if e.roles %}<ul class="list-clean small">{% for role in e.roles %}<li>{{ role.start }} → {{ role.end }} ({{ role.months }} months){% if role.bs_converted %} <span class="pill">BS date converted</span>{% endif %}<br><span class="muted">{{ role.line }}</span></li>{% endfor %}</ul>{% endif %}
+    {% endwith %}
+  </div>
+  <div class="card card-flat">
+    <h3>Keywords</h3>
+    {% if r.keywords.matched %}<p class="small muted mb-1">Found</p><div class="pills">{% for k in r.keywords.matched %}<span class="pill pill-ok">{{ k }}</span>{% endfor %}</div>{% endif %}
+    {% if r.keywords.missing %}<p class="small muted mb-1 mt-2">Missing from resume</p><div class="pills">{% for k in r.keywords.missing %}<span class="pill">{{ k }}</span>{% endfor %}</div>{% endif %}
+    <p class="small muted mt-2 mb-0">Education: {{ r.education.label }}</p>
+  </div>
+</div>
+
+{% if audience == "candidate" and r.tips %}
+<div class="card card-flat mt-2">
+  <h3>How to improve this match</h3>
+  <ul class="list-clean">{% for t in r.tips %}<li class="check-tip">{{ t }}</li>{% endfor %}</ul>
+  <p class="small muted mb-0">Only add skills you actually have. Recruiters check.</p>
+</div>
+{% endif %}
+<p class="small muted mt-2">Engine {{ r.engine }} · Name, gender, age, religion, caste, photo and college name are never used in scoring. <a href="/how-scoring-works/">How scoring works</a></p>

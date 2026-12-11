@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load web_tags %}
+{% block title %}{{ job.title }}: candidates | {{ BRAND_NAME }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div>
+      <h1>{{ job.title }}</h1>
+      <div class="flex small muted">
+        <span class="pill {% if job.status == 'open' %}pill-ok{% elif job.status == 'draft' %}pill-warn{% endif %}">{{ job.get_status_display }}</span>
+        {% if job.location_label %}<span>{{ job.location_label }}</span>{% endif %}
+        <a href="{{ job.get_absolute_url }}">Public page ↗</a>
+      </div>
+    </div>
+    <div class="flex">
+      <a class="btn btn-ghost btn-sm" href="{% url 'ats:job_weights' job.pk %}">Scoring weights</a>
+      <a class="btn btn-ghost btn-sm" href="{% url 'ats:job_export' job.pk %}">Export CSV</a>
+      <a class="btn btn-ghost btn-sm" href="{% url 'ats:job_edit' job.pk %}">Edit job</a>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <form method="post" enctype="multipart/form-data" action="{% url 'ats:job_upload' job.pk %}" class="card card-flat">
+      {% csrf_token %}
+      <div class="dropzone">
+        <strong data-file-label data-empty="Drop resumes here or choose files">Drop resumes here or choose files</strong>
+        <input type="file" name="files" multiple accept=".pdf,.docx,.txt" required aria-label="Resume files">
+        <span class="helptext">PDF, DOCX or TXT · up to 100 files · duplicates are skipped</span>
+      </div>
+      <button class="btn btn-primary mt-2" type="submit">Upload and screen</button>
+    </form>
+    <div class="card card-flat">
+      <h3>Screening for</h3>
+      {% if job_doc.must_have %}<p class="small muted mb-1">Must-have</p><div class="pills">{% for s in job_doc.must_have %}<span class="pill pill-brand">{{ s }}</span>{% endfor %}</div>{% endif %}
+      {% if job_doc.nice_to_have %}<p class="small muted mb-1 mt-1">Nice-to-have</p><div class="pills">{% for s in job_doc.nice_to_have %}<span class="pill">{{ s }}</span>{% endfor %}</div>{% endif %}
+      <p class="small muted mt-1 mb-0">{% if job_doc.min_years %}{{ job_doc.min_years }}+ years · {% endif %}{% if job.education_level %}{{ job.get_education_level_display }}+ · {% endif %}<a href="{% url 'ats:job_edit' job.pk %}">Edit requirements</a></p>
+      {% if blind %}<p class="mt-1 mb-0"><span class="pill pill-brand">Blind screening on</span></p>{% endif %}
+    </div>
+  </div>
+
+  {% if pending %}
+  <div class="progress-banner mt-2" data-poll-url="{% url 'ats:job_status' job.pk %}" role="status">
+    <span class="spinner" aria-hidden="true"></span><span>Analysing <strong data-pending>{{ pending }}</strong> resume(s)… this page refreshes when done.</span>
+  </div>
+  {% endif %}
+
+  <nav class="tabs mt-3" aria-label="Stages">
+    <a href="{% query_with stage='' %}" {% if not stage %}class="active"{% endif %}>All <span class="count">{{ total }}</span></a>
+    {% for key, label in stages %}<a href="{% query_with stage=key %}" {% if stage == key %}class="active"{% endif %}>{{ label }} <span class="count">{{ counts|get_item:key }}</span></a>{% endfor %}
+  </nav>
+
+  <form method="get" class="toolbar">
+    {% if stage %}<input type="hidden" name="stage" value="{{ stage }}">{% endif %}
+    <label for="min" class="small mb-0">Minimum score</label>
+    <select id="min" name="min" data-autosubmit>
+      <option value="">Any</option>
+      <option value="40" {% if min_score == "40" %}selected{% endif %}>40+</option>
+      <option value="60" {% if min_score == "60" %}selected{% endif %}>60+</option>
+      <option value="75" {% if min_score == "75" %}selected{% endif %}>75+</option>
+    </select>
+    <label class="small mb-0"><input type="checkbox" name="must" value="1" data-autosubmit {% if must_only %}checked{% endif %}> Meets all must-haves</label>
+    <span class="spacer"></span>
+    <span class="small muted">{{ applications|length }} shown · ranked by score</span>
+  </form>
+
+  {% csrf_token %}
+  {% if applications %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Candidate</th><th>Score</th><th>Match</th><th>Must-haves</th><th>Experience</th><th>Stage</th><th>Source</th></tr></thead>
+      <tbody>
+      {% for a in applications %}
+      <tr>
+        <td class="num muted">{{ forloop.counter }}</td>
+        <td><a class="row-link" href="{% url 'ats:application_detail' a.pk %}">{% if blind %}{{ a.blind_label }}{% else %}{{ a.display_name }}{% endif %}</a>
+          {% if not blind and a.email %}<br><span class="small muted">{{ a.email }}</span>{% endif %}</td>
+        {% if a.status == "done" %}
+        <td class="num"><span class="score-chip band-{{ a.band }}">{{ a.score }}</span></td>
+        <td><span class="pill band-{{ a.band }}">{{ a.band_label }}</span></td>
+        <td class="num">{{ a.must_summary|default:"—" }}</td>
+        <td class="num">{% with y=a.result.experience.years %}{% if y is not None %}{{ y }} yrs{% else %}—{% endif %}{% endwith %}</td>
+        {% elif a.status == "failed" %}
+        <td colspan="4"><span class="pill pill-bad">Failed</span> <span class="small muted">{{ a.error }}</span></td>
+        {% else %}
+        <td colspan="4"><span class="small muted">{{ a.get_status_display }}…</span></td>
+        {% endif %}
+        <td>
+          <label class="sr-only" for="stage-{{ a.pk }}">Stage</label>
+          <select id="stage-{{ a.pk }}" data-stage-url="{% url 'ats:application_stage' a.pk %}">
+            {% for key, label in stages %}<option value="{{ key }}" {% if a.stage == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </td>
+        <td class="small muted">{{ a.get_source_display }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card empty">
+    <p>No candidates {% if stage or min_score or must_only %}match these filters{% else %}yet{% endif %}.</p>
+    {% if not stage and not min_score and not must_only %}<p class="small">Upload resumes above{% if job.is_public %}, or share your <a href="{{ job.get_absolute_url }}">job page</a>{% else %}, or set the job to Open to receive applications{% endif %}.</p>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,105 +1,101 @@
-<!DOCTYPE html>
+{% load static web_tags %}<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>{% block title %}Automated Resume Screening and Ranking{% endblock %}</title>
-
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ BRAND_NAME }}: AI applicant tracking and resume screening{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ BRAND_NAME }} is an applicant tracking system with explainable AI resume screening for South Asian employers, plus a free ATS resume checker for job seekers.{% endblock %}">
+  {% if noindex %}<meta name="robots" content="noindex, follow">{% else %}<link rel="canonical" href="{% block canonical %}{{ canonical_url }}{% endblock %}">{% endif %}
+  <meta name="theme-color" content="#4f46e5">
+  <meta property="og:site_name" content="{{ BRAND_NAME }}">
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:title" content="{% block og_title %}{{ BRAND_NAME }}{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}Explainable AI resume screening and hiring pipeline. Free ATS resume checker for job seekers.{% endblock %}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="{{ SITE_URL }}{% static 'img/og.png' %}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'js/app.js' %}" defer></script>
+  {% for item in ld %}<script type="application/ld+json" nonce="{{ csp_nonce }}">{{ item|jsonld }}</script>
+  {% endfor %}{% block head %}{% endblock %}
 </head>
 <body>
-  <!-- Top bar / Navbar -->
-  <header class="navbar">
-    <div class="brand">
-      <a class="brand-link" href="{{ url_for('home') }}">
-        <!-- PLACEHOLDER LOGO AREA -->
-        <span class="brand-mark">RS</span>
-        <span class="brand-name">ResumeScreener</span>
-      </a>
-    </div>
-
-    <nav class="nav-links" aria-label="Primary">
-      <a class="nav-link {% if request.endpoint == 'home' %}active{% endif %}" href="{{ url_for('home') }}">Home</a>
-      <a class="nav-link {% if request.endpoint == 'about' %}active{% endif %}" href="{{ url_for('about') }}">About</a>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="container">
+    <a class="logo" href="{% url 'web:home' %}" aria-label="{{ BRAND_NAME }} home">
+      <span class="logo-mark" aria-hidden="true">IQ</span>
+      <span>{{ BRAND_NAME }}<small>by {{ COMPANY_NAME }}</small></span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-label="Menu">☰</button>
+    <nav class="nav" aria-label="Main">
+      {% with path=request.path %}
+      <a href="{% url 'web:job_list' %}" {% if path|slice:":6" == "/jobs/" %}class="active"{% endif %}>Jobs</a>
+      <a href="{% url 'web:resume_checker' %}" {% if path == "/ats-resume-checker/" %}class="active"{% endif %}>Resume checker</a>
+      <a href="{% url 'web:for_employers' %}" {% if path == "/for-employers/" %}class="active"{% endif %}>For employers</a>
+      <a href="{% url 'web:pricing' %}" {% if path == "/pricing/" %}class="active"{% endif %}>Pricing</a>
+      {% endwith %}
     </nav>
-
-    <div class="nav-auth">
-      {% if session.get('user_id') %}
-        <span class="hello">Hi, {{ session.get('company_name') or session.get('email') }}</span>
-        <a class="btn btn-ghost" href="{{ url_for('logout') }}">Logout</a>
+    <div class="nav-right">
+      {% if user.is_authenticated %}
+        {% if user.is_recruiter %}<a class="btn btn-ghost btn-sm" href="{% url 'ats:dashboard' %}">Dashboard</a>
+        {% else %}<a class="btn btn-ghost btn-sm" href="{% url 'ats:candidate_home' %}">My applications</a>{% endif %}
+        <a class="btn btn-ghost btn-sm" href="{% url 'accounts:settings' %}">Settings</a>
+        <form method="post" action="{% url 'accounts:logout' %}" class="inline-form">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Log out</button></form>
       {% else %}
-        <a class="btn btn-ghost" href="{{ url_for('login') }}">Login</a>
-        <a class="btn btn-primary" href="{{ url_for('register') }}">Sign Up</a>
+        <a class="btn btn-ghost btn-sm" href="{% url 'accounts:login' %}">Log in</a>
+        <a class="btn btn-primary btn-sm" href="{% url 'accounts:signup' %}?type=recruiter">Start hiring free</a>
       {% endif %}
     </div>
-  </header>
-
-  <!-- Flash messages -->
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      <div class="flash-container">
-        {% for category, message in messages %}
-          <div class="alert {{ 'alert-error' if category == 'error' else 'alert-success' }}">
-            {{ message }}
-          </div>
-        {% endfor %}
+  </div>
+</header>
+<main id="main">
+  {% if messages %}
+  <div class="container"><ul class="messages" role="status">
+    {% for m in messages %}<li class="alert alert-{{ m.tags }}">{{ m }}</li>{% endfor %}
+  </ul></div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <a class="logo" href="{% url 'web:home' %}"><span class="logo-mark" aria-hidden="true">IQ</span><span>{{ BRAND_NAME }}</span></a>
+        <p class="muted mt-1">Explainable AI hiring for South Asia. Developed by {{ COMPANY_NAME }}.</p>
       </div>
-    {% endif %}
-  {% endwith %}
-
-  <main class="container">
-    {% block content %}{% endblock %}
-  </main>
-
-  <!-- Global resume detail modal -->
-  <div id="resume-modal" class="modal" aria-hidden="true">
-    <div class="modal-card">
-      <div class="modal-head">
-        <strong id="modal-title">Resume</strong>
-        <button id="modal-close" class="modal-close">Close</button>
+      <div>
+        <h4>Job seekers</h4>
+        <ul>
+          <li><a href="{% url 'web:job_list' %}">Browse jobs</a></li>
+          <li><a href="{% url 'web:resume_checker' %}">Free ATS resume checker</a></li>
+          <li><a href="{% url 'web:for_job_seekers' %}">How it helps you</a></li>
+        </ul>
       </div>
-      <div class="modal-body">
-        <div class="meta-grid">
-          <div><strong>Email:</strong> <span id="modal-email">—</span></div>
-          <div><strong>Phone:</strong> <span id="modal-phone">—</span></div>
-        
-        </div>
-        <hr/>
-        <pre id="modal-text" class="mono" style="margin-top:10px;"></pre>
+      <div>
+        <h4>Employers</h4>
+        <ul>
+          <li><a href="{% url 'web:for_employers' %}">Applicant tracking</a></li>
+          <li><a href="{% url 'web:how_scoring_works' %}">How scoring works</a></li>
+          <li><a href="{% url 'web:pricing' %}">Pricing</a></li>
+        </ul>
       </div>
+      <div>
+        <h4>Company</h4>
+        <ul>
+          <li><a href="{% url 'web:about' %}">About {{ COMPANY_NAME }}</a></li>
+          <li><a href="{% url 'web:privacy' %}">Privacy</a></li>
+          <li><a href="{% url 'web:terms' %}">Terms</a></li>
+          <li><a href="mailto:{{ SUPPORT_EMAIL }}">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© {% now "Y" %} {{ COMPANY_NAME }}. All rights reserved.</span>
+      <span>{{ BRAND_NAME }} is developed by {{ COMPANY_NAME }}.</span>
     </div>
   </div>
-
-  <!-- Footer -->
-  <footer class="site-footer">
-    <div class="footer-columns">
-      <div>
-        <h4>Product</h4>
-        <ul>
-          <li><a href="{{ url_for('home') }}">Resume Screening</a></li>
-          <li><a href="{{ url_for('about') }}">How It Works</a></li>
-          <li><a href="{{ url_for('results') }}">Recent Results</a></li>
-        </ul>
-      </div>
-    
-      <div>
-        <h4>Support</h4>
-        <ul>
-          <li><a href="mailto:support@resumescreener.local">support@resumescreener.local</a></li>
-          <li><span>+977-9800000000</span></li>
-          <li><span>Kathmandu, Nepal</span></li>
-        </ul>
-      </div>
-      <div>
-        <h4>Hours</h4>
-        <p>Sun–Fri: 9:00–18:00</p>
-      </div>
-    </div>
-    <div class="copyright">
-      © {{ 2025 }} ResumeScreener · All rights reserved
-    </div>
-    {% block footer %}{% endblock %}
-  </footer>
+</footer>
 </body>
 </html>

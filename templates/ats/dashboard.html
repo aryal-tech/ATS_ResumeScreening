@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | {{ BRAND_NAME }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div><h1>{{ org.name }}</h1><p class="muted mb-0">Careers page: <a href="{{ org.get_absolute_url }}">{{ SITE_URL }}{{ org.get_absolute_url }}</a></p></div>
+    <div class="flex"><a class="btn btn-ghost" href="{% url 'accounts:settings' %}">Company settings</a><a class="btn btn-primary" href="{% url 'ats:job_create' %}">+ New job</a></div>
+  </div>
+
+  {% if jobs %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Job</th><th>Status</th><th>Candidates</th><th>New</th><th>Shortlisted</th><th>Created</th><th></th></tr></thead>
+      <tbody>
+      {% for job in jobs %}
+      <tr>
+        <td><a class="row-link" href="{% url 'ats:job_pipeline' job.pk %}">{{ job.title }}</a><br><span class="small muted">{{ job.location_label }}</span></td>
+        <td><span class="pill {% if job.status == 'open' %}pill-ok{% elif job.status == 'draft' %}pill-warn{% endif %}">{{ job.get_status_display }}</span></td>
+        <td class="num">{{ job.n_apps }}</td>
+        <td class="num">{{ job.n_new }}</td>
+        <td class="num">{{ job.n_short }}</td>
+        <td class="small muted">{{ job.created_at|date:"j M Y" }}</td>
+        <td><a class="btn btn-ghost btn-sm" href="{% url 'ats:job_edit' job.pk %}">Edit</a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card empty">
+    <h2>Create your first job</h2>
+    <p>Paste a job description. We'll detect the requirements; then upload resumes or publish the job to receive applications.</p>
+    <a class="btn btn-primary btn-lg" href="{% url 'ats:job_create' %}">+ New job</a>
+  </div>
+  {% endif %}
+
+  {% if recent %}
+  <h2 class="mt-4">Recent candidates</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Candidate</th><th>Job</th><th>Score</th><th>Stage</th><th>Received</th></tr></thead>
+    <tbody>{% for a in recent %}<tr>
+      <td><a class="row-link" href="{% url 'ats:application_detail' a.pk %}">{% if org.blind_screening %}{{ a.blind_label }}{% else %}{{ a.display_name }}{% endif %}</a></td>
+      <td>{{ a.job.title }}</td>
+      <td class="num">{% if a.score is not None %}<span class="score-chip band-{{ a.band }}">{{ a.score }}</span>{% else %}<span class="muted small">{{ a.get_status_display }}</span>{% endif %}</td>
+      <td>{{ a.get_stage_display }}</td>
+      <td class="small muted">{{ a.created_at|timesince }} ago</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</div>
+{% endblock %}

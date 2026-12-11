@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Create your free account | {{ BRAND_NAME }}{% endblock %}
+{% block content %}
+<div class="form-card card">
+  <h1>Create your free account</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {{ form.non_field_errors }}
+    <div class="radio-cards field">
+      <label class="sr-only">I am</label>
+      {{ form.account_type.errors }}
+      <div>{% for radio in form.account_type %}<div>{{ radio }}</div>{% endfor %}</div>
+    </div>
+    <div class="field">{{ form.full_name.as_field_group }}</div>
+    <div class="field">{{ form.email.as_field_group }}</div>
+    <div class="field" id="company-field">{{ form.company_name.as_field_group }}</div>
+    <div class="field">{{ form.password.as_field_group }}</div>
+    <div class="field">{{ form.accept_terms.errors }}<label><input type="checkbox" name="accept_terms" required {% if form.accept_terms.value %}checked{% endif %}> I agree to the <a href="{% url 'web:terms' %}" target="_blank">Terms</a> and <a href="{% url 'web:privacy' %}" target="_blank">Privacy Policy</a></label></div>
+    <button class="btn btn-primary btn-lg" type="submit">Create account</button>
+  </form>
+  <p class="small muted mt-2 mb-0">Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
+</div>
+{% endblock %}

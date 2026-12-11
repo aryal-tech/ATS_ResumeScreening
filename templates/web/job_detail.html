@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }} at {{ org.name }}{% if job.city %}, {{ job.city }}{% endif %} | {{ BRAND_NAME }}{% endblock %}
+{% block description %}{{ org.name }} is hiring a {{ job.title }}{% if job.city %} in {{ job.city }}{% endif %}. {{ job.get_employment_type_display }}{% if job.salary_label %}, {{ job.salary_label }}{% endif %}. {{ job.description|truncatechars:110 }}{% endblock %}
+{% block og_title %}{{ job.title }} at {{ org.name }}{% endblock %}
+{% block og_description %}{{ job.description|truncatechars:180 }}{% endblock %}
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'web:home' %}">Home</a> / <a href="{% url 'web:job_list' %}">Jobs</a> / {{ job.title }}</nav>
+  {% if not job.is_public %}<div class="alert alert-warning">This job is {% if job.status == "draft" %}a draft and is only visible to your team{% else %}closed and no longer accepting applications{% endif %}.</div>{% endif %}
+  <div class="layout-side mt-2">
+    <article>
+      <div class="flex">
+        <div class="org-avatar" aria-hidden="true">{{ org.initials }}</div>
+        <div>
+          <h1 class="mb-0">{{ job.title }}</h1>
+          <div class="job-meta"><a href="{{ org.get_absolute_url }}">{{ org.name }}</a>{% if job.location_label %}<span>{{ job.location_label }}</span>{% endif %}<span>{{ job.get_employment_type_display }}</span>{% if job.department %}<span>{{ job.department }}</span>{% endif %}</div>
+        </div>
+      </div>
+      {% if skills %}<div class="pills mt-2">{% for s in skills %}<span class="pill pill-brand">{{ s }}</span>{% endfor %}</div>{% endif %}
+      <div class="job-body mt-3">{{ job.description|linebreaks }}</div>
+    </article>
+    <aside class="sticky-card">
+      <div class="card">
+        <dl class="kv">
+          {% if job.salary_label %}<dt>Salary</dt><dd>{{ job.salary_label }}</dd>{% endif %}
+          <dt>Type</dt><dd>{{ job.get_employment_type_display }}</dd>
+          <dt>Workplace</dt><dd>{{ job.get_workplace_display }}</dd>
+          {% if job.location_label %}<dt>Location</dt><dd>{{ job.location_label }}</dd>{% endif %}
+          {% if job.min_years %}<dt>Experience</dt><dd>{{ job.min_years|floatformat:"-1" }}+ years</dd>{% endif %}
+          {% if job.valid_through %}<dt>Apply by</dt><dd>{{ job.valid_through|date:"j M Y" }}</dd>{% endif %}
+          {% if job.published_at %}<dt>Posted</dt><dd>{{ job.published_at|date:"j M Y" }}</dd>{% endif %}
+        </dl>
+        {% if job.is_public %}
+          <a class="btn btn-primary btn-lg mt-2" href="{% url 'web:job_apply' job.slug %}">Apply now</a>
+          {% if user.is_authenticated and user.is_candidate %}
+          <form method="post" action="{% url 'ats:candidate_match' job.slug %}" class="mt-1">{% csrf_token %}<button class="btn btn-ghost" type="submit">Check my match first</button></form>
+          {% elif not user.is_authenticated %}
+          <p class="small muted mt-2 mb-0"><a href="{% url 'accounts:signup' %}?type=candidate&amp;next={{ request.path|urlencode }}">Create a free account</a> to see your match score before applying.</p>
+          {% endif %}
+        {% endif %}
+        {% if user.is_authenticated and user.organization_id == org.id %}<a class="btn btn-ghost btn-sm mt-2" href="{% url 'ats:job_pipeline' job.pk %}">Open in dashboard</a>{% endif %}
+      </div>
+      {% if org.about %}<div class="card card-flat mt-2"><h3>About {{ org.name }}</h3><p class="small muted mb-1">{{ org.about|truncatewords:60 }}</p><a class="small" href="{{ org.get_absolute_url }}">All jobs at {{ org.name }} →</a></div>{% endif %}
+    </aside>
+  </div>
+  {% if similar %}
+  <section class="mt-4"><h2>More jobs at {{ org.name }}</h2>{% for job in similar %}{% include "partials/job_card.html" %}{% endfor %}</section>
+  {% endif %}
+</div>
+{% endblock %}

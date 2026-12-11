@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Pricing: free during launch | {{ BRAND_NAME }}{% endblock %}
+{% block description %}{{ BRAND_NAME }} is free during launch: unlimited jobs, AI resume screening and a careers page. Job seekers are always free.{% endblock %}
+{% block content %}
+<div class="container section">
+  <div class="center narrow">
+    <span class="eyebrow">Launch offer</span>
+    <h1>Simple pricing</h1>
+    <p class="lead muted">Everything is free while we launch. Early employers keep preferential pricing when paid plans arrive.</p>
+  </div>
+  <div class="grid grid-3 mt-3">
+    <div class="card">
+      <h3>Job seeker</h3><div class="price">Free</div><p class="muted">Always.</p>
+      <ul class="ticks"><li>ATS resume checker</li><li>Match score before applying</li><li>One-click applications</li><li>Application tracking</li></ul>
+      <a class="btn btn-ghost" href="{% url 'accounts:signup' %}?type=candidate">Create account</a>
+    </div>
+    <div class="card plan-featured">
+      <span class="pill pill-brand">Launch offer</span>
+      <h3 class="mt-1">Employer</h3><div class="price">Free</div><p class="muted">During launch.</p>
+      <ul class="ticks"><li>Unlimited job posts</li><li>Explainable AI screening</li><li>Bulk resume upload</li><li>Careers page + Google for Jobs</li><li>Blind screening</li><li>CSV export</li></ul>
+      <a class="btn btn-primary" href="{% url 'accounts:signup' %}?type=recruiter">Start hiring</a>
+    </div>
+    <div class="card">
+      <h3>Agency & enterprise</h3><div class="price">Talk to us</div><p class="muted">Custom setup.</p>
+      <ul class="ticks"><li>Private deployment on your servers</li><li>Custom skills taxonomy</li><li>Single sign-on</li><li>Priority support</li></ul>
+      <a class="btn btn-ghost" href="mailto:{{ SUPPORT_EMAIL }}">Contact sales</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

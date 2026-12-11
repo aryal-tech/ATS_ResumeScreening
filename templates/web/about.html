@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}About {{ BRAND_NAME }} by {{ COMPANY_NAME }}{% endblock %}
+{% block description %}{{ BRAND_NAME }} is developed by {{ COMPANY_NAME }}: explainable, fair hiring software built for South Asia.{% endblock %}
+{% block content %}
+<div class="narrow prose section">
+  <span class="eyebrow">About us</span>
+  <h1>Hiring software that explains itself</h1>
+  <p class="lead">{{ BRAND_NAME }} is developed by <strong>{{ COMPANY_NAME }}</strong>.</p>
+  <p>Hiring teams in Nepal, India and across South Asia often receive hundreds of CVs for a single opening and screen them by hand or with tools built for other markets. Job seekers send applications into silence, never knowing why.</p>
+  <p>We built {{ BRAND_NAME }} to fix both sides: a fast applicant tracking system that ranks candidates with <a href="{% url 'web:how_scoring_works' %}">transparent, explainable scoring</a>, and free tools that show job seekers exactly how they match.</p>
+  <h2>What we believe</h2>
+  <ul>
+    <li><strong>Explain every score.</strong> If software ranks a person, it should say why.</li>
+    <li><strong>Fair by default.</strong> Personal attributes common on South Asian CVs (religion, caste, age, marital status) are never scored.</li>
+    <li><strong>Private by default.</strong> Resumes are analysed on our own infrastructure, not sent to third-party AI services.</li>
+    <li><strong>Humans decide.</strong> Our scores help people prioritise; they never reject anyone automatically.</li>
+  </ul>
+  <p>Questions or partnership ideas? Write to <a href="mailto:{{ SUPPORT_EMAIL }}">{{ SUPPORT_EMAIL }}</a>.</p>
+</div>
+{% endblock %}

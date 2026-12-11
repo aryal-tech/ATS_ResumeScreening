@@ -1,0 +1,17 @@
+Sita Sharma
+sita.sharma@example.com | +977 9841000000 | linkedin.com/in/sitasharma
+Professional Summary
+Backend engineer with 5 years of experience building payment and banking APIs in Python.
+Experience
+Senior Software Engineer, PayNepal Pvt. Ltd.   Jan 2022 - Present
+- Built REST APIs in Django REST Framework serving 2 million transactions per month
+- Reduced PostgreSQL query latency by 40% through indexing and query optimization
+- Containerized services with Docker and deployed them on AWS ECS
+- Set up GitHub Actions CI pipelines with pytest; raised test coverage to 85%
+Software Engineer, Leapfrog Solutions   Jun 2019 - Dec 2021
+- Developed Flask and Django services with Redis caching and Celery workers
+- Collaborated with the mobile team to ship 12 features for a wallet app
+Education
+B.Sc. CSIT, Tribhuvan University   2015 - 2019
+Skills
+Python, Django, Flask, PostgreSQL, Redis, Docker, AWS, Git, Linux, Celery

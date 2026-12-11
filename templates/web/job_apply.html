@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Apply: {{ job.title }} at {{ job.organization.name }} | {{ BRAND_NAME }}{% endblock %}
+{% block content %}
+<div class="narrow">
+  <nav class="breadcrumbs"><a href="{{ job.get_absolute_url }}">← {{ job.title }}</a></nav>
+  <h1>Apply for {{ job.title }}</h1>
+  <p class="muted">{{ job.organization.name }}{% if job.location_label %} · {{ job.location_label }}{% endif %}</p>
+  {% if not user.is_authenticated %}<div class="alert">Have an account? <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Log in</a> to use a saved resume and track this application.</div>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="card mt-2">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="form-grid">
+      <div>{{ form.full_name.as_field_group }}</div>
+      <div>{{ form.email.as_field_group }}</div>
+      <div>{{ form.phone.as_field_group }}</div>
+      {% if form.saved_resume %}<div>{{ form.saved_resume.as_field_group }}</div>{% endif %}
+      <div class="full">{{ form.resume_file.as_field_group }}</div>
+      <div class="full">{{ form.cover_letter.as_field_group }}</div>
+      <div class="full">{{ form.consent.errors }}<label><input type="checkbox" name="consent" id="id_consent" required {% if form.consent.value %}checked{% endif %}> {{ form.consent.label }} <a href="{% url 'web:privacy' %}" target="_blank" rel="noopener">Privacy Policy</a></label></div>
+    </div>
+    <button class="btn btn-primary btn-lg mt-2" type="submit">Submit application</button>
+  </form>
+</div>
+{% endblock %}

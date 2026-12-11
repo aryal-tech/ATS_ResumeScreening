@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Your match: {{ job.title }} | {{ BRAND_NAME }}{% endblock %}
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs"><a href="{{ job.get_absolute_url }}">← {{ job.title }} at {{ job.organization.name }}</a></nav>
+  <div class="page-head">
+    <div><h1>Your match for {{ job.title }}</h1><p class="muted mb-0">Using {{ resume.original_name }} · this check is private and not shared with the employer.</p></div>
+    <a class="btn btn-primary" href="{% url 'web:job_apply' job.slug %}">Apply now</a>
+  </div>
+  {% include "partials/score_report.html" with audience="candidate" %}
+</div>
+{% endblock %}

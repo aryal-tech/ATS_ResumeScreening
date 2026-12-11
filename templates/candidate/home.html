@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}My applications | {{ BRAND_NAME }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-head"><div><h1>Hi, {{ user.get_short_name }}</h1><p class="muted mb-0">Track your applications and manage your resumes.</p></div><a class="btn btn-primary" href="{% url 'web:job_list' %}">Find jobs</a></div>
+  <div class="layout-side">
+    <div>
+      <h2>Applications</h2>
+      {% if applications %}
+      <div class="table-wrap"><table>
+        <thead><tr><th>Job</th><th>Company</th><th>Status</th><th>Applied</th></tr></thead>
+        <tbody>{% for a in applications %}<tr>
+          <td><a class="row-link" href="{{ a.job.get_absolute_url }}">{{ a.job.title }}</a></td>
+          <td>{{ a.job.organization.name }}</td>
+          <td>{% if a.stage == "rejected" %}<span class="pill">Not selected</span>{% elif a.stage == "new" or a.stage == "screening" %}<span class="pill">Under review</span>{% elif a.stage == "hired" %}<span class="pill pill-ok">Hired</span>{% else %}<span class="pill pill-brand">{{ a.get_stage_display }}</span>{% endif %}</td>
+          <td class="small muted">{{ a.created_at|date:"j M Y" }}</td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}
+      <div class="card empty"><p>You haven't applied to any jobs yet.</p><a class="btn btn-primary" href="{% url 'web:job_list' %}">Browse jobs</a></div>
+      {% endif %}
+    </div>
+    <aside>
+      <div class="card">
+        <h3>My resumes</h3>
+        <ul class="list-clean">{% for r in resumes %}<li class="flex between"><span><a href="{% url 'ats:resume_download' r.pk %}">{{ r.original_name|truncatechars:28 }}</a>{% if r.is_default %} <span class="pill pill-brand">Default</span>{% endif %}{% if r.parse_error %}<br><span class="small muted">{{ r.parse_error }}</span>{% endif %}</span>
+          <form method="post" action="{% url 'ats:candidate_resume_delete' r.pk %}" data-confirm="Delete this resume?">{% csrf_token %}<button class="link-btn small" type="submit">Delete</button></form></li>{% empty %}<li class="small muted">No resumes yet.</li>{% endfor %}</ul>
+        <form method="post" enctype="multipart/form-data" action="{% url 'ats:candidate_resume_upload' %}" class="mt-2">
+          {% csrf_token %}
+          <div class="dropzone"><strong data-file-label data-empty="Add a resume">Add a resume</strong>{{ upload_form.file }}</div>
+          <button class="btn btn-primary btn-sm mt-1" type="submit">Upload</button>
+        </form>
+      </div>
+      <div class="card card-flat mt-2"><h3>Improve your resume</h3><p class="small muted">See what employers' screening software reads and what to fix.</p><a class="btn btn-ghost btn-sm" href="{% url 'web:resume_checker' %}">Free resume checker</a></div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

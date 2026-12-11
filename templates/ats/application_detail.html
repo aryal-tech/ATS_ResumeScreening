@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{% if blind %}{{ app.blind_label }}{% else %}{{ app.display_name }}{% endif %}: {{ app.job.title }} | {{ BRAND_NAME }}{% endblock %}
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs"><a href="{% url 'ats:dashboard' %}">Dashboard</a> / <a href="{% url 'ats:job_pipeline' app.job.pk %}">{{ app.job.title }}</a></nav>
+  <div class="page-head">
+    <div>
+      <h1>{% if blind %}{{ app.blind_label }}{% else %}{{ app.display_name }}{% endif %}</h1>
+      <p class="muted mb-0">{% if rank %}Ranked #{{ rank }} of {{ ranked_total }} · {% endif %}{{ app.get_source_display }} {{ app.created_at|timesince }} ago</p>
+    </div>
+    <div class="flex">
+      {% if prev_id %}<a class="btn btn-ghost btn-sm" href="{% url 'ats:application_detail' prev_id %}">← Higher</a>{% endif %}
+      {% if next_id %}<a class="btn btn-ghost btn-sm" href="{% url 'ats:application_detail' next_id %}">Lower →</a>{% endif %}
+    </div>
+  </div>
+
+  <div class="layout-side">
+    <div>
+      {% if app.status == "done" %}
+        {% include "partials/score_report.html" with audience="recruiter" %}
+      {% elif app.status == "failed" %}
+        <div class="alert alert-error">Could not analyse this resume: {{ app.error }}</div>
+      {% else %}
+        <div class="progress-banner" data-poll-url="{% url 'ats:job_status' app.job.pk %}"><span class="spinner"></span><span>Analysing… <span data-pending class="hidden"></span></span></div>
+      {% endif %}
+
+      <div class="card card-flat mt-2">
+        <div class="flex between"><h3 class="mb-0">Resume text</h3>{% if blind %}<span class="pill pill-brand">Personal details hidden</span>{% endif %}</div>
+        <div class="resume-text mt-1">{{ resume_text|default:"No text could be extracted from this file." }}</div>
+      </div>
+      {% if app.cover_letter %}<div class="card card-flat mt-2"><h3>Cover letter</h3><div class="resume-text">{% if blind %}Hidden while blind screening is on.{% else %}{{ app.cover_letter }}{% endif %}</div></div>{% endif %}
+    </div>
+
+    <aside>
+      <div class="card">
+        <form method="post" action="{% url 'ats:application_stage' app.pk %}">
+          {% csrf_token %}
+          <label for="stage">Stage</label>
+          <div class="flex"><select id="stage" name="stage">{% for key, label in stages %}<option value="{{ key }}" {% if app.stage == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="btn btn-primary btn-sm" type="submit">Move</button></div>
+        </form>
+        <dl class="kv mt-2">
+          {% if blind %}
+            <dt>Identity</dt><dd>Hidden · <a href="?reveal=1">Reveal</a></dd>
+          {% else %}
+            <dt>Email</dt><dd>{% if app.email %}<a href="mailto:{{ app.email }}">{{ app.email }}</a>{% else %}—{% endif %}</dd>
+            <dt>Phone</dt><dd>{{ app.phone|default:"—" }}</dd>
+            {% for link in r.profile.links %}<dt>Link</dt><dd><a href="{% if 'http' not in link %}https://{% endif %}{{ link }}" rel="noopener nofollow" target="_blank">{{ link|truncatechars:40 }}</a></dd>{% endfor %}
+          {% endif %}
+          <dt>File</dt><dd>{% if not blind %}<a href="{% url 'ats:resume_download' app.resume.pk %}">{{ app.resume.original_name|truncatechars:32 }}</a>{% else %}<a href="{% url 'ats:resume_download' app.resume.pk %}?reveal=1">Download (reveals identity)</a>{% endif %}</dd>
+        </dl>
+        <form method="post" action="{% url 'ats:application_rescore' app.pk %}" class="mt-2">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Re-score</button></form>
+      </div>
+
+      <div class="card card-flat mt-2">
+        <h3>Team notes</h3>
+        <form method="post" action="{% url 'ats:application_note' app.pk %}">{% csrf_token %}{{ note_form.body }}<button class="btn btn-ghost btn-sm mt-1" type="submit">Add note</button></form>
+        <ul class="list-clean mt-1">{% for n in notes %}<li><p class="mb-0">{{ n.body|linebreaksbr }}</p><span class="small muted">{{ n.author.get_full_name|default:"Deleted user" }} · {{ n.created_at|timesince }} ago</span></li>{% empty %}<li class="small muted">No notes yet.</li>{% endfor %}</ul>
+      </div>
+
+      <div class="card card-flat mt-2">
+        <h3>History</h3>
+        <ul class="list-clean small">{% for e in events %}<li>{{ e.actor.get_full_name|default:"System" }} moved to <strong>{{ e.to_stage|title }}</strong><br><span class="muted">{{ e.created_at|date:"j M Y, H:i" }}</span></li>{% empty %}<li class="muted">No stage changes yet.</li>{% endfor %}</ul>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

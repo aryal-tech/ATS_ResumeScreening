@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{% if city %}Jobs in {{ city }}{% else %}Latest jobs in Nepal, India & South Asia{% endif %}{% if page_obj.number > 1 %} (page {{ page_obj.number }}){% endif %} | {{ BRAND_NAME }}{% endblock %}
+{% block description %}{% if city %}Browse open jobs in {{ city }}. {% endif %}Find jobs from verified employers, check your match score before applying and apply in one click on {{ BRAND_NAME }}.{% endblock %}
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'web:home' %}">Home</a> / {% if city %}<a href="{% url 'web:job_list' %}">Jobs</a> / {{ city }}{% else %}Jobs{% endif %}</nav>
+  <div class="page-head">
+    <div>
+      <h1>{% if city %}Jobs in {{ city }}{% else %}Find your next job{% endif %}</h1>
+      <p class="muted mb-0">{{ page_obj.paginator.count }} open position{{ page_obj.paginator.count|pluralize }}</p>
+    </div>
+  </div>
+  <form method="get" class="toolbar card card-flat" role="search">
+    <label class="sr-only" for="q">Search jobs</label>
+    <input id="q" type="search" name="q" value="{{ q }}" placeholder="Job title, skill or company">
+    <label class="sr-only" for="type">Job type</label>
+    <select id="type" name="type" data-autosubmit>
+      <option value="">Any type</option>
+      {% for k, v in types %}<option value="{{ k }}" {% if etype == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+    </select>
+    <label class="sr-only" for="workplace">Workplace</label>
+    <select id="workplace" name="workplace" data-autosubmit>
+      <option value="">Any workplace</option>
+      {% for k, v in workplaces %}<option value="{{ k }}" {% if workplace == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-primary" type="submit">Search</button>
+  </form>
+
+  {% for job in page_obj %}{% include "partials/job_card.html" %}{% empty %}
+    <div class="empty card card-flat"><p>No jobs match your search right now.</p><a href="{% url 'web:resume_checker' %}">Meanwhile, check your resume →</a></div>
+  {% endfor %}
+
+  {% if page_obj.has_other_pages %}
+  <nav class="flex mt-3" aria-label="Pagination">
+    {% if page_obj.has_previous %}<a class="btn btn-ghost btn-sm" rel="prev" href="?{% if q %}q={{ q|urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">← Previous</a>{% endif %}
+    <span class="muted small">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a class="btn btn-ghost btn-sm" rel="next" href="?{% if q %}q={{ q|urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next →</a>{% endif %}
+  </nav>
+  {% endif %}
+
+  {% if cities %}
+  <div class="mt-4">
+    <h2>Jobs by city</h2>
+    <div class="pills">{% for name, slug in cities %}<a class="pill" href="{% url 'web:jobs_in_city' slug %}">Jobs in {{ name }}</a>{% endfor %}</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

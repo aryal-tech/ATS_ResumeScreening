@@ -1,0 +1,18 @@
+Ram Bahadur Thapa
+ram.thapa@example.com  9800000000
+Objective
+Seeking a backend developer role.
+Work Experience
+Junior PHP Developer, WebStudio   Mar 2023 - Present
+- Developed websites with Laravel and MySQL
+- Wrote REST APIs for a school management system
+Intern, Code Camp   Sep 2022 - Feb 2023
+- Learned Python basics and built a small Flask application
+Education
+Bachelor of Information Management (BIM), 2022
+Skills
+PHP, Laravel, MySQL, JavaScript, Python, Git
+Personal Details
+Date of Birth: 1999-02-03
+Religion: Hindu
+Marital Status: Single

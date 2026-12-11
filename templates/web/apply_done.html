@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Application sent | {{ BRAND_NAME }}{% endblock %}
+{% block content %}
+<div class="narrow center section">
+  <div class="score-ring band-strong" aria-hidden="true">✓</div>
+  <h1 class="mt-2">Application sent</h1>
+  <p class="muted">Your application for <strong>{{ job.title }}</strong> at {{ job.organization.name }} has been received.</p>
+  {% if user_has_account %}
+    <a class="btn btn-primary" href="{% url 'ats:candidate_home' %}">Track my applications</a>
+  {% else %}
+    <p>Create a free account with the same email to track this application and apply faster next time.</p>
+    <a class="btn btn-primary" href="{% url 'accounts:signup' %}?type=candidate">Create free account</a>
+  {% endif %}
+  <p class="mt-3"><a href="{% url 'web:job_list' %}">Browse more jobs →</a></p>
+</div>
+{% endblock %}

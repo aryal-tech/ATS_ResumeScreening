@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ BRAND_NAME }}: AI applicant tracking system & free ATS resume checker{% endblock %}
+{% block description %}Hire faster with explainable AI resume screening. {{ BRAND_NAME }} ranks candidates and shows why. Free ATS resume checker and job board for job seekers in Nepal, India and South Asia.{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container split">
+    <div>
+      <span class="eyebrow">Applicant tracking · Resume screening · Job board</span>
+      <h1>Hire the right people. See exactly why they rank.</h1>
+      <p class="lead">{{ BRAND_NAME }} reads every resume, ranks candidates against your job, and explains each score with evidence from the resume. No black box, and no guessing.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="{% url 'accounts:signup' %}?type=recruiter">Start hiring free</a>
+        <a class="btn btn-ghost btn-lg" href="{% url 'web:resume_checker' %}">Check my resume free</a>
+      </div>
+      <p class="small muted mt-2">Free during launch · No credit card · Built for Nepal, India and South Asia</p>
+    </div>
+    <div class="card" aria-label="Example match report">
+      <div class="report-head">
+        <div class="score-ring band-strong">86</div>
+        <div><span class="pill band-strong">Strong match</span><p class="small muted mt-1 mb-0">Senior Backend Developer</p></div>
+      </div>
+      <div class="breakdown">
+        <div class="breakdown-row"><span class="label">Must-have skills</span><progress max="100" value="100">100%</progress><span class="pts">35 / 35</span></div>
+        <div class="breakdown-row"><span class="label">Job requirements</span><progress max="100" value="78">78%</progress><span class="pts">19.5 / 25</span></div>
+        <div class="breakdown-row"><span class="label">Experience</span><progress max="100" value="100">100%</progress><span class="pts">15 / 15</span></div>
+      </div>
+      <p class="evidence">“Reduced PostgreSQL query latency by 40% through indexing…” matched “Optimize PostgreSQL queries”</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2 class="center">One platform, both sides of hiring</h2>
+    <p class="center muted narrow">Employers screen hundreds of resumes in minutes. Job seekers see how they match before they apply.</p>
+    <div class="grid grid-3 mt-3">
+      <div class="card"><div class="feature-icon">1</div><h3>Explainable ranking</h3><p class="muted mb-0">Every score is broken into must-have skills, requirement coverage, relevant experience, education and keywords, each with the line from the resume that supports it.</p></div>
+      <div class="card"><div class="feature-icon">2</div><h3>Understands meaning, not just words</h3><p class="muted mb-0">A language model running on our own servers matches “built payment APIs in Django” to “REST API development”. A skills map knows that PostgreSQL counts toward SQL.</p></div>
+      <div class="card"><div class="feature-icon">3</div><h3>Fair by design</h3><p class="muted mb-0">Blind screening hides names, photos, age, religion, caste and marital status, which South Asian CVs often include. None of these are ever scored.</p></div>
+      <div class="card"><div class="feature-icon">4</div><h3>Bulk screening</h3><p class="muted mb-0">Drop in 100 PDFs or Word files. Duplicates are caught automatically and scores appear as each resume is analysed.</p></div>
+      <div class="card"><div class="feature-icon">5</div><h3>Hiring pipeline</h3><p class="muted mb-0">Move candidates from New to Hired, leave team notes, export to CSV, and keep a full audit trail of every decision.</p></div>
+      <div class="card"><div class="feature-icon">6</div><h3>Careers page and Google Jobs</h3><p class="muted mb-0">Every open job gets a fast, search-optimised page with Google for Jobs markup and one-click apply.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container split">
+    <div>
+      <span class="eyebrow">For job seekers</span>
+      <h2>Free ATS resume checker</h2>
+      <p class="muted">Upload your resume and, optionally, paste a job description. You'll see what applicant tracking systems can read, your match score, the skills you're missing and exactly what to fix. Nothing is stored.</p>
+      <a class="btn btn-accent" href="{% url 'web:resume_checker' %}">Check my resume</a>
+    </div>
+    <div class="card">
+      <ul class="list-clean">
+        <li class="check-ok">Readable text: 612 words extracted</li>
+        <li class="check-ok">Dated work history: 3 roles, 4.5 years</li>
+        <li class="check-gap">Kubernetes is in your skills list but not shown in any role</li>
+        <li class="check-tip">Add numbers: “Reduced processing time by 30%”</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+{% if latest_jobs %}
+<section class="section">
+  <div class="container">
+    <div class="flex between"><h2 class="mb-0">Latest jobs</h2><a href="{% url 'web:job_list' %}">All jobs →</a></div>
+    <div class="mt-2">{% for job in latest_jobs %}{% include "partials/job_card.html" %}{% endfor %}</div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <div class="narrow center">
+    <h2>Start hiring with clarity</h2>
+    <p class="muted">Set up your careers page and screen your first batch of resumes in under ten minutes.</p>
+    <a class="btn btn-primary btn-lg" href="{% url 'accounts:signup' %}?type=recruiter">Create a free employer account</a>
+  </div>
+</section>
+{% endblock %}

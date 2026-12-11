@@ -1,0 +1,19 @@
+Senior Backend Developer (Python/Django)
+About the role
+We are a fintech company in Kathmandu building digital payment products.
+Responsibilities
+- Design and build REST APIs for our payment platform using Django
+- Write automated tests and maintain CI/CD pipelines
+- Optimize PostgreSQL queries and database performance
+- Collaborate with mobile and frontend teams to ship features
+Requirements
+- 3+ years of professional experience in backend development
+- Strong knowledge of Python and Django
+- Experience with PostgreSQL and Redis
+- Experience deploying services with Docker
+- Bachelor's degree in Computer Science, IT or a related field
+Nice to have
+- Experience with Kubernetes and AWS
+- Knowledge of Celery or other task queues is a plus
+Benefits
+- Health insurance and flexible hours

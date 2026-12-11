@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Careers at {{ org.name }}: {{ jobs|length }} open job{{ jobs|length|pluralize }} | {{ BRAND_NAME }}{% endblock %}
+{% block description %}Work at {{ org.name }}{% if org.city %} in {{ org.city }}{% endif %}. See open positions and apply online. {{ org.about|truncatechars:100 }}{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="flex">
+      <div class="org-avatar" aria-hidden="true">{{ org.initials }}</div>
+      <div><h1 class="mb-0">Careers at {{ org.name }}</h1><p class="muted mb-0">{% if org.industry %}{{ org.industry }}{% endif %}{% if org.city %} · {{ org.city }}{% endif %}{% if org.website %} · <a href="{{ org.website }}" rel="nofollow noopener" target="_blank">Website</a>{% endif %}</p></div>
+    </div>
+    {% if org.about %}<div class="prose mt-2">{{ org.about|linebreaks }}</div>{% endif %}
+  </div>
+</section>
+<div class="container section">
+  <h2>Open positions ({{ jobs|length }})</h2>
+  {% for job in jobs %}{% include "partials/job_card.html" %}{% empty %}<p class="muted">No open positions right now. Check back soon.</p>{% endfor %}
+</div>
+{% endblock %}
